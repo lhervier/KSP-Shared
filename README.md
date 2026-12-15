@@ -14,6 +14,30 @@ All code lives in the `com.github.lhervier.ksp.shared.*` namespace.
 
 This repository is designed to be added as a git **submodule** inside a mod, then **compiled directly from sources** (including the `.cs` files via `<Compile Include="..." />`) so the consuming mod produces a **single DLL**. The `.csproj` below is for standalone development (editing, IntelliSense, build validation), not to produce a DLL referenced by the mod.
 
+## Localization
+
+A mod's texts live in flat files, `key = value`, one per language: `Localization/en-us.properties` and
+`fr-fr.properties` here for the keys every mod shares, the mod's own beside its payload. At build time,
+`tools/gen-localization.ps1` (or `.sh`) merges them and writes the `Localization/<lang>.cfg` KSP reads, every key
+prefixed with `#LOC_<AssemblyName>_`. KSP loads `en-us` first, then the player's language over it: a key missing from
+a language shows in English.
+
+- **In code**, `ModLocalization.GetString("key", args...)` adds the prefix and formats the text.
+- **In an attribute**, which takes constants only, `Loc.Prefix + "key"`. `Loc` is generated into the mod's own DLL
+  by `tools/Localization.targets`, which the mod's `.csproj` imports after its properties:
+
+  ```xml
+  <Import Project="KSP-Shared\tools\Localization.targets" />
+  ```
+
+  ```csharp
+  [KSPField(guiActive = true, guiName = Loc.Prefix + "passLength", guiUnits = "m")]
+  [UI_Toggle(enabledText = Loc.Prefix + "on", disabledText = Loc.Prefix + "off")]
+  ```
+
+  The game localizes such labels itself: the `guiName` of fields, events and actions, `guiUnits`, and the texts of a
+  `UI_Toggle`. A part's `.cfg` names its keys in full (`title = #LOC_<AssemblyName>_key`).
+
 ## Standalone build
 
 Building requires the KSP DLLs. Set the `KSPDIR` environment variable to your KSP installation, then run the script for your OS.
