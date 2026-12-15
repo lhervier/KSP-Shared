@@ -12,7 +12,7 @@
 
     Kept in PowerShell (not batch) because localization values contain characters cmd's
     echo mangles (< > ( ) in e.g. "Suborbital (<<1>>)"). build.bat already shells to
-    powershell for Compress-Archive, so this adds no new dependency.
+    powershell for the zip (zip-folder.ps1), so this adds no new dependency.
 #>
 [CmdletBinding()]
 param(

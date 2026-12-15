@@ -126,7 +126,9 @@ if errorlevel 1 (
 )
 
 echo Zipping Mod
-powershell -NoProfile -Command "Compress-Archive -Path '%STAGE%\*' -DestinationPath 'Release\%MOD_NAME%.zip' -Force"
+REM Not Compress-Archive: Windows PowerShell 5.1 writes its entry paths with '\', which unzip on Linux or macOS
+REM turns into file names holding a backslash.
+powershell -NoProfile -ExecutionPolicy Bypass -File "KSP-Shared\tools\zip-folder.ps1" -SourceDir "%STAGE%" -ZipPath "Release\%MOD_NAME%.zip"
 if errorlevel 1 (
     echo ERROR: Failed to zip the Mod
     exit /b 1
