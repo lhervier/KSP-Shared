@@ -12,7 +12,16 @@ All code lives in the `com.github.lhervier.ksp.shared.*` namespace.
 
 ## How this repository is consumed
 
-This repository is designed to be added as a git **submodule** inside a mod, then **compiled directly from sources** (including the `.cs` files via `<Compile Include="..." />`) so the consuming mod produces a **single DLL**. The `.csproj` below is for standalone development (editing, IntelliSense, build validation), not to produce a DLL referenced by the mod.
+This repository is designed to be added as a git **submodule** inside a mod, then **compiled directly from sources** so the consuming mod produces a **single DLL**. The mod's `.csproj` imports `tools/KSPShared.targets` at its end:
+
+```xml
+<Import Project="KSP-Shared\tools\KSPShared.targets" />
+```
+
+It brings the sources of `Src/`, the KSP and Unity assemblies they need (from `$(KSP_DATA_DIR)\Managed`, which the
+shared build passes) and `Loc.Prefix` (see Localization below). The mod lists only the references its own code
+needs on top of these. The `.csproj` below, which imports the same file, is for standalone development (editing,
+IntelliSense, build validation), not to produce a DLL referenced by the mod.
 
 ## Localization
 
@@ -24,11 +33,7 @@ a language shows in English.
 
 - **In code**, `ModLocalization.GetString("key", args...)` adds the prefix and formats the text.
 - **In an attribute**, which takes constants only, `Loc.Prefix + "key"`. `Loc` is generated into the mod's own DLL
-  by `tools/Localization.targets`, which the mod's `.csproj` imports after its properties:
-
-  ```xml
-  <Import Project="KSP-Shared\tools\Localization.targets" />
-  ```
+  by `tools/Localization.targets`, which `tools/KSPShared.targets` imports:
 
   ```csharp
   [KSPField(guiActive = true, guiName = Loc.Prefix + "passLength", guiUnits = "m")]
