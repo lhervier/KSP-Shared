@@ -1,15 +1,18 @@
 @echo off
 REM
-REM Generic mod build (cmd). Produces Release\%MOD_NAME%.zip.
+REM Generic mod build (cmd). Produces Release\%MOD_NAME%\, the folder to copy into GameData, and
+REM Release\%MOD_NAME%.zip, the same folder zipped, the asset of a GitHub release.
 REM
 REM Invoked from a mod root by the mod's thin build.bat wrapper, which sets:
 REM   MOD_CSPROJ  the project to build (e.g. VesselBookmarkMod.csproj). The mod name
 REM               (DLL / folder / zip base name) is derived from its <AssemblyName>,
 REM               so the mod name has a single source of truth: the csproj.
 REM
-REM Convention: the packaged payload is everything under GameData\%MOD_NAME%\
-REM (minus PluginData\, which is runtime data), plus the shared TMP sprite
-REM textures and the built DLL.
+REM Convention: the packaged payload is the files under GameData\%MOD_NAME%\ that git
+REM tracks, plus the shared TMP sprite textures and the built DLL. PluginData\ ships
+REM settings.cfg, the settings the player edits by hand and the mod never writes; what
+REM the mod writes in game (state.cfg, the windows' positions) is never tracked, so
+REM never shipped, whatever a test left there.
 setlocal enabledelayedexpansion
 
 if not defined MOD_CSPROJ (
@@ -81,15 +84,20 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM Payload = the whole GameData\%MOD_NAME% tree, minus PluginData (runtime config,
-REM never shipped).
+REM Payload = the files of GameData\%MOD_NAME% git tracks (a new file ships once added,
+REM before its commit). Outside a git clone (sources from an archive), the whole tree.
 echo Copying mod payload from GameData\%MOD_NAME%
-xcopy /E /I /Y "GameData\%MOD_NAME%\*" "%STAGE%\" >nul
+git rev-parse --is-inside-work-tree >nul 2>&1
+if errorlevel 1 (
+    echo Not a git clone: copying the whole of GameData\%MOD_NAME%
+    xcopy /E /I /Y "GameData\%MOD_NAME%\*" "%STAGE%\" >nul
+) else (
+    powershell -NoProfile -Command "$p = 'GameData/%MOD_NAME%/'; $files = git -c core.quotepath=off ls-files -- $p; if ($LASTEXITCODE) { exit 1 }; foreach ($f in $files) { $d = Join-Path '%STAGE%' $f.Substring($p.Length); New-Item -ItemType Directory -Force -Path (Split-Path $d) | Out-Null; Copy-Item -LiteralPath $f -Destination $d }"
+)
 if errorlevel 1 (
     echo ERROR: Failed to copy the mod payload
     exit /b 1
 )
-if exist "%STAGE%\PluginData" rmdir /s /q "%STAGE%\PluginData"
 
 REM Shared TMP sprite textures (e.g. refresh_icon), read at runtime from GameData\...\Textures.
 echo Copying shared textures (TMP sprites)
@@ -124,8 +132,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Removing stage folder
-rmdir /s /q "%STAGE%"
+REM The stage folder stays next to the zip: the tools that install a build copy it as it is.
 
 echo.
 echo Build Complete

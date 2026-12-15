@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 #
-# Generic mod build (bash). Produces Release/$MOD_NAME.zip.
+# Generic mod build (bash). Produces Release/$MOD_NAME/, the folder to copy into GameData, and
+# Release/$MOD_NAME.zip, the same folder zipped, the asset of a GitHub release.
 #
 # Invoked from a mod root by the mod's thin build.sh wrapper, which exports:
 #   MOD_CSPROJ  the project to build (e.g. VesselBookmarkMod.csproj). The mod name
 #               (DLL / folder / zip base name) is derived from its <AssemblyName>,
 #               so the mod name has a single source of truth: the csproj.
 #
-# Convention: the packaged payload is everything under GameData/$MOD_NAME/ (minus
-# PluginData/, which is runtime data), plus the shared TMP sprite textures and the
-# built DLL. The mod-specific asset list lives on disk, not in this script.
+# Convention: the packaged payload is the files under GameData/$MOD_NAME/ that git tracks,
+# plus the shared TMP sprite textures and the built DLL. PluginData/ ships settings.cfg,
+# the settings the player edits by hand and the mod never writes; what the mod writes in
+# game (state.cfg, the windows' positions) is never tracked, so never shipped.
 set -euo pipefail
 
 die() {
@@ -70,11 +72,20 @@ dotnet restore "$MOD_CSPROJ" "${MSBUILD_PROPS[@]}"
 echo "Building the mod DLL (.NET Framework 4.7.2)"
 dotnet build "$MOD_CSPROJ" "${MSBUILD_PROPS[@]}" --no-restore
 
-# Payload = the whole GameData/$MOD_NAME tree, minus PluginData (runtime config,
-# never shipped).
+# Payload = the files of GameData/$MOD_NAME git tracks (a new file ships once added,
+# before its commit): PluginData/ ships settings.cfg, never what the mod writes in game.
+# Outside a git clone (sources from an archive), the whole tree.
 echo "Copying mod payload from GameData/$MOD_NAME"
-cp -a "GameData/$MOD_NAME/." "$STAGE/"
-rm -rf "$STAGE/PluginData"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -c core.quotepath=off ls-files -z -- "GameData/$MOD_NAME/" | while IFS= read -r -d '' f; do
+        rel="${f#GameData/$MOD_NAME/}"
+        mkdir -p "$STAGE/$(dirname "$rel")"
+        cp -a "$f" "$STAGE/$rel"
+    done
+else
+    echo "Not a git clone: copying the whole of GameData/$MOD_NAME"
+    cp -a "GameData/$MOD_NAME/." "$STAGE/"
+fi
 
 # Shared TMP sprite textures (e.g. refresh_icon), rendered inline via <sprite> in
 # labels and read at runtime from GameData/.../Textures.
@@ -96,8 +107,7 @@ echo "Creating the archive"
     zip -qr "../$MOD_NAME.zip" .
 )
 
-echo "Removing the intermediate folder"
-rm -rf "$STAGE"
+# The stage folder stays next to the zip: the tools that install a build copy it as it is.
 
 echo
 echo "Build complete: Release/$MOD_NAME.zip"
