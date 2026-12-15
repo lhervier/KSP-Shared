@@ -92,7 +92,7 @@ if errorlevel 1 (
     echo Not a git clone: copying the whole of GameData\%MOD_NAME%
     xcopy /E /I /Y "GameData\%MOD_NAME%\*" "%STAGE%\" >nul
 ) else (
-    powershell -NoProfile -Command "$p = 'GameData/%MOD_NAME%/'; $files = git -c core.quotepath=off ls-files -- $p; if ($LASTEXITCODE) { exit 1 }; foreach ($f in $files) { $d = Join-Path '%STAGE%' $f.Substring($p.Length); New-Item -ItemType Directory -Force -Path (Split-Path $d) | Out-Null; Copy-Item -LiteralPath $f -Destination $d }"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "KSP-Shared\tools\copy-tracked.ps1" -SourceDir "GameData\%MOD_NAME%" -StageDir "%STAGE%"
 )
 if errorlevel 1 (
     echo ERROR: Failed to copy the mod payload
