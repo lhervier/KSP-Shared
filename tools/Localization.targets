@@ -1,8 +1,6 @@
 <Project>
   <!--
-    Imported by the .csproj of a mod that compiles KSP-Shared, after its properties:
-
-        <Import Project="KSP-Shared\tools\Localization.targets" />
+    Imported by KSPShared.targets, which a mod's .csproj imports at its end.
 
     Before each compilation, writes com.github.lhervier.ksp.shared.Loc into the intermediate folder (obj/), with
     Loc.Prefix, the prefix of the mod's localization keys: "#LOC_<AssemblyName>_", the one gen-localization prefixes
