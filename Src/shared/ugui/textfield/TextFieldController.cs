@@ -126,6 +126,13 @@ namespace com.github.lhervier.ksp.shared.ugui.textfield
             if (_input != null) _input.ActivateInputField();
         }
 
+        /// <summary>Whether the field has the keyboard focus: a refresh from the model should then leave its text alone.
+        /// </summary>
+        public bool IsFocused()
+        {
+            return _input != null && _input.isFocused;
+        }
+
         public string GetText()
         {
             return _input != null ? _input.text : string.Empty;

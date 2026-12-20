@@ -100,5 +100,34 @@ namespace com.github.lhervier.ksp.shared.ugui.button
             // Reset to the resting color in case the label was left in the "hover white" state when disabled.
             if (_label != null) _label.color = _restingTextColor;
         }
+
+        /// <summary>
+        /// Changes the button's colors after it is built: its background at rest and hovered, and its text. Use it for a
+        /// button that shows a state (a choice lit while it holds).
+        /// </summary>
+        public void SetColors(Color backgroundColor, Color hoverColor, Color textColor)
+        {
+            if (_button != null)
+            {
+                var colors = _button.colors;
+                if (colors.normalColor == backgroundColor && colors.highlightedColor == hoverColor &&
+                    _restingTextColor == textColor)
+                {
+                    return;
+                }
+                colors.normalColor = backgroundColor;
+                colors.highlightedColor = hoverColor;
+                colors.pressedColor = backgroundColor;
+                colors.selectedColor = backgroundColor;
+                colors.disabledColor = backgroundColor;
+                _button.colors = colors;
+                if (_button.targetGraphic != null)
+                {
+                    _button.targetGraphic.CrossFadeColor(backgroundColor, 0f, true, true);
+                }
+            }
+            _restingTextColor = textColor;
+            if (_label != null) _label.color = textColor;
+        }
     }
 }

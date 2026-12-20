@@ -120,6 +120,22 @@ namespace com.github.lhervier.ksp.shared.ugui.badge
             return this;
         }
 
+        private bool _clickable = false;
+        private Color _hoverTextColor, _hoverBgColor, _hoverBorderColor;
+        /// <summary>
+        /// Makes the badge a button: it takes the hover colors while the mouse is over it, and its controller tells of
+        /// the mouse entering, leaving and clicking (OnEnter, OnExit, OnClick). A plain badge stays out of the way of the
+        /// mouse.
+        /// </summary>
+        public BadgeBuilder WithClickable(Color hoverTextColor, Color hoverBgColor, Color hoverBorderColor)
+        {
+            this._clickable = true;
+            this._hoverTextColor = hoverTextColor;
+            this._hoverBgColor = hoverBgColor;
+            this._hoverBorderColor = hoverBorderColor;
+            return this;
+        }
+
         private bool _visible = true;
         public BadgeBuilder WithVisible(bool visible)
         {
@@ -153,8 +169,8 @@ namespace com.github.lhervier.ksp.shared.ugui.badge
             background.sprite = SpritesGlobal.Border(_bgColor, _borderColor, _borderThickness);
             background.type = Image.Type.Sliced;
             background.color = Color.white;
-            // Only raycast when a tooltip needs to be hovered; otherwise stay out of the way.
-            background.raycastTarget = _tooltip != null;
+            // Only raycast when a tooltip needs to be hovered, or the badge is clicked; otherwise stay out of the way.
+            background.raycastTarget = _tooltip != null || _clickable;
 
             var layout = badgeGo.AddComponent<HorizontalLayoutGroup>();
             layout.padding = new RectOffset(Mathf.RoundToInt(_paddingH), Mathf.RoundToInt(_paddingH), _paddingV, _paddingV);
@@ -181,7 +197,14 @@ namespace com.github.lhervier.ksp.shared.ugui.badge
                 .WithBackgroundComponent(background)
                 .WithLabelComponent(label)
                 .WithIconComponent(icon)
-                .WithBorderThickness(_borderThickness);
+                .WithBorderThickness(_borderThickness)
+                .WithColors(_textColor, _bgColor, _borderColor);
+            if (_clickable)
+            {
+                // PointerHandler, not EventTrigger: the mouse wheel still scrolls a parent ScrollRect.
+                controller.WithPointerHandler(badgeGo.AddComponent<PointerHandler>(),
+                    _hoverTextColor, _hoverBgColor, _hoverBorderColor);
+            }
 
             if (_tooltip != null)
             {

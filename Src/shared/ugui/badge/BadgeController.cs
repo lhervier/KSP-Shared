@@ -12,6 +12,16 @@ namespace com.github.lhervier.ksp.shared.ugui.badge
     /// </summary>
     public class BadgeController : MonoBehaviour
     {
+        /// <summary>A clickable badge only (BadgeBuilder.WithClickable): the mouse enters it, leaves it, clicks it.</summary>
+        public readonly EventVoid OnEnter = new EventVoid("KSPShared.UGUI.Badge.OnEnter");
+        public readonly EventVoid OnExit = new EventVoid("KSPShared.UGUI.Badge.OnExit");
+        public readonly EventVoid OnClick = new EventVoid("KSPShared.UGUI.Badge.OnClick");
+
+        /// <summary>The colors at rest, given back when the mouse leaves.</summary>
+        private Color _textColor, _bgColor, _borderColor;
+        private Color _hoverTextColor, _hoverBgColor, _hoverBorderColor;
+        private PointerHandler _pointer;
+        private bool _hovered;
         // =====================================================
         // Wiring (set by the builder)
         // =====================================================
@@ -44,6 +54,73 @@ namespace com.github.lhervier.ksp.shared.ugui.badge
             return this;
         }
 
+        public BadgeController WithColors(Color textColor, Color bgColor, Color borderColor)
+        {
+            this._textColor = textColor;
+            this._bgColor = bgColor;
+            this._borderColor = borderColor;
+            return this;
+        }
+
+        public BadgeController WithPointerHandler(PointerHandler pointer, Color hoverTextColor, Color hoverBgColor,
+            Color hoverBorderColor)
+        {
+            this._pointer = pointer;
+            this._hoverTextColor = hoverTextColor;
+            this._hoverBgColor = hoverBgColor;
+            this._hoverBorderColor = hoverBorderColor;
+            return this;
+        }
+
+        public void Start()
+        {
+            if (_pointer != null)
+            {
+                _pointer.OnEnter = OnPointerEnter;
+                _pointer.OnExit = OnPointerExit;
+                _pointer.OnClick = () => OnClick.Fire();
+            }
+        }
+
+        public void OnDestroy()
+        {
+            if (_pointer != null)
+            {
+                _pointer.OnEnter = null;
+                _pointer.OnExit = null;
+                _pointer.OnClick = null;
+            }
+        }
+
+        /// <summary>A badge hidden or destroyed under the mouse is left: its listeners hear of it.</summary>
+        public void OnDisable()
+        {
+            if (_hovered)
+            {
+                OnPointerExit();
+            }
+        }
+
+        private void OnPointerEnter()
+        {
+            _hovered = true;
+            Paint(_hoverTextColor, _hoverBgColor, _hoverBorderColor);
+            OnEnter.Fire();
+        }
+
+        private void OnPointerExit()
+        {
+            _hovered = false;
+            Paint(_textColor, _bgColor, _borderColor);
+            OnExit.Fire();
+        }
+
+        private void Paint(Color textColor, Color bgColor, Color borderColor)
+        {
+            if (_label != null) _label.color = textColor;
+            if (_background != null) _background.sprite = SpritesGlobal.Border(bgColor, borderColor, _borderThickness);
+        }
+
         // =====================================================
         // Public API
         // =====================================================
@@ -59,8 +136,13 @@ namespace com.github.lhervier.ksp.shared.ugui.badge
         /// </summary>
         public void SetColors(Color textColor, Color bgColor, Color borderColor)
         {
-            if (_label != null) _label.color = textColor;
-            if (_background != null) _background.sprite = SpritesGlobal.Border(bgColor, borderColor, _borderThickness);
+            _textColor = textColor;
+            _bgColor = bgColor;
+            _borderColor = borderColor;
+            if (!_hovered)
+            {
+                Paint(textColor, bgColor, borderColor);
+            }
         }
 
         /// <summary>Text and colors in one call, for state-driven badges.</summary>
