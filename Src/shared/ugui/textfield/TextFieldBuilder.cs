@@ -107,7 +107,7 @@ namespace com.github.lhervier.ksp.shared.ugui.textfield
             // Dedicated viewport inset by the padding. TMP_InputField assumes the text component fills
             // its viewport exactly, so the padding lives on the viewport (not as text offsets): the
             // caret-follow scrolling (which clamps to the viewport rect) and the on-blur position reset
-            // then both honor the padding. The RectMask2D clips the overflowing text/placeholder.
+            // then both honor the padding. The mask clips the overflowing text/placeholder.
             var viewport = NewFillingChild(inputGo.transform, "Viewport");
             viewport.offsetMin = new Vector2(padH, padV);
             // The band taken by the clear button is carved out of the viewport once and for all, even
@@ -115,7 +115,7 @@ namespace com.github.lhervier.ksp.shared.ugui.textfield
             // on the first typed character, and would have TMP_InputField recompute its scroll and caret
             // against a viewport changing size mid-typing.
             viewport.offsetMax = new Vector2(-padH - (withClear ? TextFieldPalette.ClearWidth : 0f), -padV);
-            viewport.gameObject.AddComponent<RectMask2D>();
+            viewport.gameObject.AddComponent<NestedRectMask2D>();
 
             var placeholder = NewFieldText(viewport, "Placeholder", align);
             placeholder.fontStyle = FontStyles.Italic;
