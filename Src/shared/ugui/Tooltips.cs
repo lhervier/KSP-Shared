@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
 using KSP.UI.TooltipTypes;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,6 +21,10 @@ namespace com.github.lhervier.ksp.shared.ugui
     /// </summary>
     internal static class Tooltips
     {
+        /// <summary>The longest line of a tooltip, in characters: the game draws a text on one line, however long, and
+        /// lets it run off the screen.</summary>
+        private const int MaxLineLength = 60;
+
         private static Tooltip_Text _styledPrefab;
         private static bool _resolved;
 
@@ -32,10 +39,10 @@ namespace com.github.lhervier.ksp.shared.ugui
                 if (stock == null) return null;
 
                 // Clone restylé, conservé entre les scènes, jamais affiché tel quel.
-                Tooltip_Text clone = Object.Instantiate(stock);
+                Tooltip_Text clone = UnityEngine.Object.Instantiate(stock);
                 clone.gameObject.name = "VesselBookmark_Tooltip";
                 clone.gameObject.SetActive(false);
-                Object.DontDestroyOnLoad(clone.gameObject);
+                UnityEngine.Object.DontDestroyOnLoad(clone.gameObject);
                 Restyle(clone.gameObject);
 
                 _styledPrefab = clone;
@@ -43,6 +50,9 @@ namespace com.github.lhervier.ksp.shared.ugui
             }
         }
 
+        /// <summary>
+        /// Gives an object a tooltip. A long text is cut into lines, between words; the line breaks it holds are kept.
+        /// </summary>
         public static void Attach(GameObject go, string text)
         {
             if (go == null || string.IsNullOrEmpty(text)) return;
@@ -52,7 +62,76 @@ namespace com.github.lhervier.ksp.shared.ugui
             var controller = go.AddComponent<TooltipController_Text>();
             controller.prefab = prefab;
             controller.RequireInteractable = false;   // affiche même sur un élément non-interactable / grisé
-            controller.textString = text;
+            controller.textString = Wrap(text);
+        }
+
+        /// <summary>The text in as few lines of <see cref="MaxLineLength"/> characters at most as it takes, of even
+        /// lengths.</summary>
+        private static string Wrap(string text)
+        {
+            string[] paragraphs = text.Split('\n');
+            for (int i = 0; i < paragraphs.Length; i++)
+            {
+                List<string> words = Words(paragraphs[i]);
+                string wrapped = Fill(words, MaxLineLength, out int lines);
+                // The narrowest width that takes no more lines: no last line of a single word.
+                for (int width = MaxLineLength - 1; lines > 1 && width > 0; width--)
+                {
+                    string narrower = Fill(words, width, out int count);
+                    if (count > lines)
+                    {
+                        break;
+                    }
+                    wrapped = narrower;
+                }
+                paragraphs[i] = wrapped;
+            }
+            return string.Join("\n", paragraphs);
+        }
+
+        /// <summary>The words of a text, a lone punctuation mark (French sets a space before some) kept with the word
+        /// before it.</summary>
+        private static List<string> Words(string text)
+        {
+            var words = new List<string>();
+            foreach (string word in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (words.Count > 0 && word.Length == 1 && char.IsPunctuation(word[0]))
+                {
+                    words[words.Count - 1] += " " + word;
+                }
+                else
+                {
+                    words.Add(word);
+                }
+            }
+            return words;
+        }
+
+        /// <summary>The words put in lines of <paramref name="width"/> characters at most, a longer word alone on
+        /// its line.</summary>
+        private static string Fill(List<string> words, int width, out int lines)
+        {
+            var text = new StringBuilder();
+            int length = 0;
+            lines = 1;
+            foreach (string word in words)
+            {
+                if (length > 0 && length + 1 + word.Length > width)
+                {
+                    text.Append('\n');
+                    length = 0;
+                    lines++;
+                }
+                else if (length > 0)
+                {
+                    text.Append(' ');
+                    length++;
+                }
+                text.Append(word);
+                length += word.Length;
+            }
+            return text.ToString();
         }
 
         // Applique le thème sombre/vert au clone : fond chromé + texte clair.
