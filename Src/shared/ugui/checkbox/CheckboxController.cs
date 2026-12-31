@@ -87,6 +87,7 @@ namespace com.github.lhervier.ksp.shared.ugui.checkbox
         {
             if( _label == null ) return;
             _label.text = label ?? string.Empty;
+            _label.gameObject.SetActive(!string.IsNullOrEmpty(label));
         }
     }
 }

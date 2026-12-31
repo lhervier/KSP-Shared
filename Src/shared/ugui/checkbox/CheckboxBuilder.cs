@@ -124,7 +124,7 @@ namespace com.github.lhervier.ksp.shared.ugui.checkbox
             checkmarkGo.SetActive(_isChecked);
 
             // Label: optional, raycastTarget = false (clicks pass through to the wrapper).
-            // Empty text => zero width => only the box is visible.
+            // No text => inactive => only the box, without the spacing that would push it off center.
             var labelGo = new GameObject("Label", typeof(RectTransform));
             labelGo.transform.SetParent(clickableGo.transform, false);
 
@@ -133,6 +133,7 @@ namespace com.github.lhervier.ksp.shared.ugui.checkbox
 
             var label = UGUILabels.AddLabel(labelGo);
             label.text = _label;
+            labelGo.SetActive(!string.IsNullOrEmpty(_label));
             label.fontSize = CheckboxPalette.CheckboxFontSize;
             label.color = DefaultPalette.LabelColor;
             label.alignment = TextAlignmentOptions.Left;
