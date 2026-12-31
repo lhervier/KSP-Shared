@@ -16,10 +16,14 @@ namespace com.github.lhervier.ksp.shared.ugui.styles
         // Side length of the square handle.
         public const float HandleSize = 14f;
         public const int HandleBorderThickness = 1;
+        // The thin lines of SetMarks.
+        public const float MarkWidth = 1f;
+        public const float MarkHeight = 28f;
 
         public static readonly Color TrackColor = Rgb(42, 42, 42);                 // #2a2a2a
         public static readonly Color FillColor = DefaultPalette.AccentColor;        // accent green
         public static readonly Color HandleColor = DefaultPalette.AccentColor;      // accent green
         public static readonly Color HandleBorderColor = DefaultPalette.AccentBorderColor;
+        public static readonly Color MarkColor = Rgb(232, 232, 232);               // #e8e8e8
     }
 }

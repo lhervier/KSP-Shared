@@ -51,6 +51,14 @@ namespace com.github.lhervier.ksp.shared.ugui.slider
             return this;
         }
 
+        // Height of the handle; by default, taller than the slider.
+        private float _handleHeight = SliderPalette.Height + SliderPalette.HandleSize;
+        public SliderBuilder WithHandleHeight(float height)
+        {
+            this._handleHeight = height;
+            return this;
+        }
+
         // =======================================
         // Build
         // =======================================
@@ -111,7 +119,8 @@ namespace com.github.lhervier.ksp.shared.ugui.slider
             var handleGo = new GameObject("Handle", typeof(RectTransform));
             handleGo.transform.SetParent(handleAreaGo.transform, false);
             var handleRect = handleGo.GetComponent<RectTransform>();
-            handleRect.sizeDelta = new Vector2(SliderPalette.HandleSize, SliderPalette.HandleSize);
+            // The Slider stretches the handle over the slider's height: only what goes past it is given here.
+            handleRect.sizeDelta = new Vector2(SliderPalette.HandleSize, _handleHeight - SliderPalette.Height);
             var handleImage = handleGo.AddComponent<Image>();
             handleImage.sprite = SpritesGlobal.Border(SliderPalette.HandleColor, SliderPalette.HandleBorderColor, SliderPalette.HandleBorderThickness);
             handleImage.type = Image.Type.Sliced;
@@ -131,7 +140,9 @@ namespace com.github.lhervier.ksp.shared.ugui.slider
 
             return rootGo
                 .AddComponent<SliderController>()
-                .WithSlider(slider);
+                .WithSlider(slider)
+                .WithFill(fillImage)
+                .WithMarkArea(handleAreaRect);
         }
 
         // Child anchored to full width, fixed height, vertically centered.

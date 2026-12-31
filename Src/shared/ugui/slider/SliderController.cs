@@ -1,16 +1,25 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using com.github.lhervier.ksp.shared.ugui.sprites;
+using com.github.lhervier.ksp.shared.ugui.styles;
 
 namespace com.github.lhervier.ksp.shared.ugui.slider
 {
     /// <summary>
     /// Drives a shared slider. Exposes the value through the OnValueChanged event and the Get/Set API.
-    /// SetValue syncs from the model without re-firing the event (no feedback loop).
+    /// SetValue syncs from the model without re-firing the event (no feedback loop). For a slider that stands for several
+    /// values, SetMarks draws a thin line at each, and SetFillVisible hides the fill, which would read as one value.
     /// </summary>
-    public class SliderController : MonoBehaviour
+    public class SliderController : MonoBehaviour, IPointerDownHandler
     {
         /// <summary>Fired whenever the value changes because of the user (handle drag).</summary>
         public EventData<float> OnValueChanged = new EventData<float>("KSPShared.UGUI.Slider.OnValueChanged");
+
+        /// <summary>Fired when the slider is pressed, on the track (after OnValueChanged) or on the handle, whose value
+        /// a press does not change.</summary>
+        public EventVoid OnPressed = new EventVoid("KSPShared.UGUI.Slider.OnPressed");
 
         // True during SetValue/SetRange: neutralizes the Unity event triggered by a programmatic
         // assignment, so only user-driven changes are propagated.
@@ -26,6 +35,23 @@ namespace com.github.lhervier.ksp.shared.ugui.slider
             this._slider = slider;
             return this;
         }
+
+        private Image _fill;
+        public SliderController WithFill(Image fill)
+        {
+            this._fill = fill;
+            return this;
+        }
+
+        // Where the handle slides: the marks are its children, so that each stands where the handle would.
+        private RectTransform _markArea;
+        public SliderController WithMarkArea(RectTransform markArea)
+        {
+            this._markArea = markArea;
+            return this;
+        }
+
+        private readonly List<RectTransform> _marks = new List<RectTransform>();
 
         public void Start()
         {
@@ -51,6 +77,14 @@ namespace com.github.lhervier.ksp.shared.ugui.slider
         {
             if (_suppressNotify) return;
             OnValueChanged.Fire(value);
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Left)
+            {
+                OnPressed.Fire();
+            }
         }
 
         // ============================================
@@ -91,6 +125,51 @@ namespace com.github.lhervier.ksp.shared.ugui.slider
             {
                 _suppressNotify = false;
             }
+        }
+
+        /// <summary>Shows or hides the fill, from the left edge to the handle.</summary>
+        public void SetFillVisible(bool visible)
+        {
+            if (_fill != null) _fill.enabled = visible;
+        }
+
+        /// <summary>Draws a thin line at each value, behind the handle; none for null. To call after SetRange, whose
+        /// bounds place them.</summary>
+        public void SetMarks(IList<float> values)
+        {
+            if (_slider == null || _markArea == null) return;
+            int count = values != null ? values.Count : 0;
+            while (_marks.Count < count)
+            {
+                _marks.Add(NewMark());
+            }
+            for (int i = 0; i < _marks.Count; i++)
+            {
+                _marks[i].gameObject.SetActive(i < count);
+                if (i < count)
+                {
+                    float at = Mathf.InverseLerp(_slider.minValue, _slider.maxValue, values[i]);
+                    _marks[i].anchorMin = new Vector2(at, 0.5f);
+                    _marks[i].anchorMax = new Vector2(at, 0.5f);
+                }
+            }
+        }
+
+        private RectTransform NewMark()
+        {
+            var go = new GameObject("Mark", typeof(RectTransform));
+            go.transform.SetParent(_markArea, false);
+            // Before the handle, drawn over them.
+            go.transform.SetAsFirstSibling();
+            var image = go.AddComponent<Image>();
+            image.sprite = SpritesGlobal.FillSprite;
+            image.type = Image.Type.Simple;
+            image.color = SliderPalette.MarkColor;
+            image.raycastTarget = false;
+            var rect = go.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(SliderPalette.MarkWidth, SliderPalette.MarkHeight);
+            rect.anchoredPosition = Vector2.zero;
+            return rect;
         }
     }
 }
